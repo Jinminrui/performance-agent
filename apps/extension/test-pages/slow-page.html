@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Slow Test Page</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #f4f7fb;
+      }
+
+      main {
+        padding: 40px;
+      }
+
+      img {
+        width: min(900px, 100%);
+        height: auto;
+        display: block;
+      }
+    </style>
+    <script>
+      const start = performance.now();
+      while (performance.now() - start < 350) {
+        Math.sqrt(Math.random());
+      }
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Slow Test Page</h1>
+      <p>这个页面用于本地验证插件能采集当前标签页并生成性能报告。</p>
+      <img src="https://picsum.photos/1200/700" alt="Large hero" />
+    </main>
+  </body>
+</html>
