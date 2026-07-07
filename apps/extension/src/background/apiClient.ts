@@ -30,9 +30,17 @@ export async function askReportQuestion(reportId: string, question: string): Pro
 }
 
 async function parseJsonResponse<T>(response: Response, parser: (value: unknown) => T, errorMessage: string): Promise<T> {
+  let json: unknown;
+
   try {
-    return parser(await response.json());
+    json = await response.json();
   } catch {
-    throw new Error(errorMessage);
+    throw new Error(`${errorMessage}: invalid JSON`);
+  }
+
+  try {
+    return parser(json);
+  } catch {
+    throw new Error(`${errorMessage}: invalid schema`);
   }
 }

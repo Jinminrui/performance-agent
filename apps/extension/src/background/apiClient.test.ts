@@ -128,6 +128,56 @@ describe("apiClient", () => {
     ).rejects.toThrow("Invalid create report response");
   });
 
+  it("wraps invalid schema responses for createReport", async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue({})
+    });
+    Object.defineProperty(globalThis, "fetch", {
+      value: fetchSpy,
+      configurable: true
+    });
+
+    await expect(
+      createReport({
+        page: {
+          url: "https://example.com/products",
+          sanitizedUrl: "https://example.com/products",
+          origin: "https://example.com",
+          title: "Products",
+          viewport: { width: 1440, height: 900 },
+          userAgent: "Chrome",
+          capturedAt: "2026-07-07T06:00:00.000Z"
+        },
+        metrics: {
+          ttfbMs: 900,
+          fcpMs: 1300,
+          lcpMs: 3600,
+          domContentLoadedMs: 2100,
+          loadEventMs: 4200,
+          totalTransferBytes: 1500000,
+          requestCount: 42
+        },
+        lcp: null,
+        resources: [],
+        budget: {
+          lcpMs: 2500,
+          fcpMs: 1800,
+          ttfbMs: 800,
+          totalTransferBytes: 2000000,
+          jsTransferBytes: 500000,
+          cssTransferBytes: 200000,
+          imageTransferBytes: 1000000,
+          requestCount: 80
+        },
+        screenshot: {
+          mimeType: "image/png",
+          base64: "abc"
+        }
+      })
+    ).rejects.toThrow("Invalid create report response: invalid schema");
+  });
+
   it("wraps invalid JSON responses for askReportQuestion", async () => {
     const fetchSpy = vi.fn().mockResolvedValue({
       ok: true,
@@ -139,7 +189,22 @@ describe("apiClient", () => {
     });
 
     await expect(askReportQuestion("report_1", "为什么慢？")).rejects.toThrow(
-      "Invalid chat response"
+      "Invalid chat response: invalid JSON"
+    );
+  });
+
+  it("wraps invalid schema responses for askReportQuestion", async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue({})
+    });
+    Object.defineProperty(globalThis, "fetch", {
+      value: fetchSpy,
+      configurable: true
+    });
+
+    await expect(askReportQuestion("report_1", "为什么慢？")).rejects.toThrow(
+      "Invalid chat response: invalid schema"
     );
   });
 
