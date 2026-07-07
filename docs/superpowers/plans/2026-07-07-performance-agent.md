@@ -4,7 +4,7 @@
 
 **Goal:** 构建一个 Chrome MV3 插件和云端 API 的端到端 MVP，让用户能对当前标签页执行一次加载性能分析，获得前三个优先问题、证据、建议、管理层摘要，并能基于报告追问。
 
-**Architecture:** 使用 TypeScript monorepo。`packages/shared` 定义 Zod schema 和共享类型；`apps/api` 提供 Fastify API、规则分析、报告存储、OpenAI SDK LLM 适配层和追问接口；`apps/extension` 提供 Chrome Side Panel、Background Service Worker、Content Script、采集编排、预算配置和报告展示。插件端采集事实，云端规则引擎生成可信问题，LLM 适配层通过 OpenAI SDK 的 `baseURL`、`apiKey`、`model` 配置接入小米 MiMo 的 OpenAI-compatible 模型接口。
+**Architecture:** 使用 TypeScript monorepo。`packages/shared` 定义 Zod schema 和共享类型；`apps/server` 提供 Fastify API、规则分析、报告存储、OpenAI SDK LLM 适配层和追问接口；`apps/extension` 提供 Chrome Side Panel、Background Service Worker、Content Script、采集编排、预算配置和报告展示。插件端采集事实，云端规则引擎生成可信问题，LLM 适配层通过 OpenAI SDK 的 `baseURL`、`apiKey`、`model` 配置接入小米 MiMo 的 OpenAI-compatible 模型接口。
 
 **Tech Stack:** pnpm workspace、TypeScript、Vite、React、Chrome Extension Manifest V3、Fastify、Zod、OpenAI TypeScript SDK、Vitest、Testing Library、Playwright Chromium extension smoke test。
 
@@ -25,16 +25,16 @@
 - Create: `packages/shared/src/schemas.ts` - 上传载荷、报告、预算、聊天的 Zod schema。
 - Create: `packages/shared/src/index.ts` - 共享导出入口。
 - Create: `packages/shared/src/schemas.test.ts` - schema 单测。
-- Create: `apps/api/package.json` - API 服务配置。
-- Create: `apps/api/tsconfig.json` - API TypeScript 配置。
-- Create: `apps/api/src/analysis/rules.ts` - 确定性性能规则引擎。
-- Create: `apps/api/src/analysis/rules.test.ts` - 规则引擎单测。
-- Create: `apps/api/src/llm/client.ts` - OpenAI SDK 客户端和小米 MiMo 配置。
-- Create: `apps/api/src/llm/client.test.ts` - LLM 客户端配置单测。
-- Create: `apps/api/src/reports/store.ts` - 内存报告存储。
-- Create: `apps/api/src/reports/summary.ts` - 报告摘要和追问回答生成。
-- Create: `apps/api/src/server.ts` - Fastify API。
-- Create: `apps/api/src/server.test.ts` - API 集成测试。
+- Create: `apps/server/package.json` - Server 服务配置。
+- Create: `apps/server/tsconfig.json` - Server TypeScript 配置。
+- Create: `apps/server/src/analysis/rules.ts` - 确定性性能规则引擎。
+- Create: `apps/server/src/analysis/rules.test.ts` - 规则引擎单测。
+- Create: `apps/server/src/llm/client.ts` - OpenAI SDK 客户端和小米 MiMo 配置。
+- Create: `apps/server/src/llm/client.test.ts` - LLM 客户端配置单测。
+- Create: `apps/server/src/reports/store.ts` - 内存报告存储。
+- Create: `apps/server/src/reports/summary.ts` - 报告摘要和追问回答生成。
+- Create: `apps/server/src/server.ts` - Fastify API。
+- Create: `apps/server/src/server.test.ts` - API 集成测试。
 - Create: `apps/extension/package.json` - 插件配置。
 - Create: `apps/extension/tsconfig.json` - 插件 TypeScript 配置。
 - Create: `apps/extension/vite.config.ts` - 多入口插件构建。
@@ -76,7 +76,7 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "dev:api": "pnpm --filter @performance-agent/api dev",
+    "dev:server": "pnpm --filter @performance-agent/server dev",
     "dev:extension": "pnpm --filter @performance-agent/extension dev"
   },
   "devDependencies": {
@@ -455,18 +455,18 @@ git commit -m "feat: define shared performance schemas"
 ## Task 3: 实现云端规则分析引擎
 
 **Files:**
-- Create: `apps/api/package.json`
-- Create: `apps/api/tsconfig.json`
-- Create: `apps/api/src/analysis/rules.ts`
-- Create: `apps/api/src/analysis/rules.test.ts`
+- Create: `apps/server/package.json`
+- Create: `apps/server/tsconfig.json`
+- Create: `apps/server/src/analysis/rules.ts`
+- Create: `apps/server/src/analysis/rules.test.ts`
 
 - [ ] **Step 1: 创建 API 包配置**
 
-`apps/api/package.json`:
+`apps/server/package.json`:
 
 ```json
 {
-  "name": "@performance-agent/api",
+  "name": "@performance-agent/server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -491,7 +491,7 @@ git commit -m "feat: define shared performance schemas"
 }
 ```
 
-`apps/api/tsconfig.json`:
+`apps/server/tsconfig.json`:
 
 ```json
 {
@@ -506,7 +506,7 @@ git commit -m "feat: define shared performance schemas"
 
 - [ ] **Step 2: 写规则引擎失败测试**
 
-`apps/api/src/analysis/rules.test.ts`:
+`apps/server/src/analysis/rules.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
@@ -593,13 +593,13 @@ describe("analyzePerformance", () => {
 
 - [ ] **Step 3: 运行测试确认失败**
 
-Run: `pnpm --filter @performance-agent/api test`
+Run: `pnpm --filter @performance-agent/server test`
 
 Expected: FAIL，错误包含 `Cannot find module './rules'`。
 
 - [ ] **Step 4: 实现规则引擎**
 
-`apps/api/src/analysis/rules.ts`:
+`apps/server/src/analysis/rules.ts`:
 
 ```ts
 import type { AnalyzeRequest, Issue, Report } from "@performance-agent/shared";
@@ -738,26 +738,26 @@ function formatBytes(bytes: number) {
 
 - [ ] **Step 5: 运行规则测试**
 
-Run: `pnpm --filter @performance-agent/api test -- src/analysis/rules.test.ts`
+Run: `pnpm --filter @performance-agent/server test -- src/analysis/rules.test.ts`
 
 Expected: PASS，2 tests passed。
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add apps/api/package.json apps/api/tsconfig.json apps/api/src/analysis
+git add apps/server/package.json apps/server/tsconfig.json apps/server/src/analysis
 git commit -m "feat: add deterministic performance rules"
 ```
 
 ## Task 4: 添加 OpenAI SDK MiMo LLM 适配层
 
 **Files:**
-- Create: `apps/api/src/llm/client.ts`
-- Create: `apps/api/src/llm/client.test.ts`
+- Create: `apps/server/src/llm/client.ts`
+- Create: `apps/server/src/llm/client.test.ts`
 
 - [ ] **Step 1: 写 LLM 客户端配置失败测试**
 
-`apps/api/src/llm/client.test.ts`:
+`apps/server/src/llm/client.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
@@ -794,13 +794,13 @@ describe("mimo llm client", () => {
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `pnpm --filter @performance-agent/api test -- src/llm/client.test.ts`
+Run: `pnpm --filter @performance-agent/server test -- src/llm/client.test.ts`
 
 Expected: FAIL，错误包含 `Cannot find module './client'`。
 
 - [ ] **Step 3: 实现 OpenAI SDK MiMo 客户端**
 
-`apps/api/src/llm/client.ts`:
+`apps/server/src/llm/client.ts`:
 
 ```ts
 import OpenAI from "openai";
@@ -912,28 +912,28 @@ async function createChatText(client: OpenAI, model: string, messages: OpenAI.Ch
 
 - [ ] **Step 4: 运行 LLM 客户端测试和类型检查**
 
-Run: `pnpm --filter @performance-agent/api test -- src/llm/client.test.ts && pnpm --filter @performance-agent/api typecheck`
+Run: `pnpm --filter @performance-agent/server test -- src/llm/client.test.ts && pnpm --filter @performance-agent/server typecheck`
 
 Expected: PASS，LLM 客户端测试通过，TypeScript 无错误。
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add apps/api/src/llm apps/api/package.json
+git add apps/server/src/llm apps/server/package.json
 git commit -m "feat: add mimo llm client"
 ```
 
 ## Task 5: 实现报告 API 和内存存储
 
 **Files:**
-- Create: `apps/api/src/reports/store.ts`
-- Create: `apps/api/src/reports/summary.ts`
-- Create: `apps/api/src/server.ts`
-- Create: `apps/api/src/server.test.ts`
+- Create: `apps/server/src/reports/store.ts`
+- Create: `apps/server/src/reports/summary.ts`
+- Create: `apps/server/src/server.ts`
+- Create: `apps/server/src/server.test.ts`
 
 - [ ] **Step 1: 写 API 失败测试**
 
-`apps/api/src/server.test.ts`:
+`apps/server/src/server.test.ts`:
 
 ```ts
 import { describe, expect, it } from "vitest";
@@ -1009,13 +1009,13 @@ describe("server", () => {
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `pnpm --filter @performance-agent/api test -- src/server.test.ts`
+Run: `pnpm --filter @performance-agent/server test -- src/server.test.ts`
 
 Expected: FAIL，错误包含 `Cannot find module './server'`。
 
 - [ ] **Step 3: 实现报告存储**
 
-`apps/api/src/reports/store.ts`:
+`apps/server/src/reports/store.ts`:
 
 ```ts
 import type { AnalyzeRequest, Report } from "@performance-agent/shared";
@@ -1040,7 +1040,7 @@ export class ReportStore {
 
 - [ ] **Step 4: 实现摘要和追问回答生成器**
 
-`apps/api/src/reports/summary.ts`:
+`apps/server/src/reports/summary.ts`:
 
 ```ts
 import type { AnalyzeRequest, ChatResponse, Issue, Report } from "@performance-agent/shared";
@@ -1095,7 +1095,7 @@ export async function answerQuestion(report: Report, question: string, llmClient
 
 - [ ] **Step 5: 实现 Fastify server**
 
-`apps/api/src/server.ts`:
+`apps/server/src/server.ts`:
 
 ```ts
 import cors from "@fastify/cors";
@@ -1179,14 +1179,14 @@ if (process.env.NODE_ENV !== "test") {
 
 - [ ] **Step 6: 运行 API 测试和类型检查**
 
-Run: `pnpm --filter @performance-agent/api test && pnpm --filter @performance-agent/api typecheck`
+Run: `pnpm --filter @performance-agent/server test && pnpm --filter @performance-agent/server typecheck`
 
 Expected: PASS，API 测试全部通过，TypeScript 无错误。
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add apps/api/src/reports apps/api/src/server.ts apps/api/src/server.test.ts
+git add apps/server/src/reports apps/server/src/server.ts apps/server/src/server.test.ts
 git commit -m "feat: add report api"
 ```
 ## Task 6: 实现插件隐私处理和采集器
@@ -2125,7 +2125,7 @@ git commit -m "feat: add side panel report ui"
   "build": "pnpm -r build",
   "test": "pnpm -r test",
   "typecheck": "pnpm -r typecheck",
-  "dev:api": "pnpm --filter @performance-agent/api dev",
+  "dev:server": "pnpm --filter @performance-agent/server dev",
   "dev:extension": "pnpm --filter @performance-agent/extension dev",
   "serve:test-page": "npx http-server apps/extension/test-pages -p 5174"
 }
@@ -2139,7 +2139,7 @@ Expected: PASS，所有包测试、类型检查和构建通过。
 
 - [ ] **Step 4: 手工端到端验证**
 
-Run in terminal 1: `pnpm dev:api`
+Run in terminal 1: `pnpm dev:server`
 
 Expected: API 服务监听 `http://127.0.0.1:8787`。
 
