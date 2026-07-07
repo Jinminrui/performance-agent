@@ -1,13 +1,32 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { dirname, resolve } from "node:path";
+import { mkdirSync, renameSync, rmSync } from "node:fs";
 import type { InlineConfig } from "vitest";
 
 type ViteConfigWithTest = Parameters<typeof defineConfig>[0] & {
   test: InlineConfig;
 };
 
+function moveSidepanelHtml(): Plugin {
+  return {
+    name: "move-sidepanel-html",
+    writeBundle() {
+      const from = resolve(process.cwd(), "dist/src/sidepanel/index.html");
+      const to = resolve(process.cwd(), "dist/sidepanel.html");
+
+      mkdirSync(dirname(to), { recursive: true });
+      renameSync(from, to);
+      rmSync(resolve(process.cwd(), "dist/src"), {
+        recursive: true,
+        force: true
+      });
+    }
+  };
+}
+
 const config = {
-  plugins: [react()],
+  plugins: [react(), moveSidepanelHtml()],
   test: {
     environment: "jsdom",
     setupFiles: "src/test/setup.ts"

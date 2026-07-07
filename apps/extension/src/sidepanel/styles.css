@@ -1,0 +1,135 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #17202a;
+  background: #f6f8fb;
+}
+
+button {
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: #ffffff;
+  background: #1769aa;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  border: 1px solid #c7d0dd;
+  border-radius: 6px;
+  padding: 10px;
+  font: inherit;
+}
+
+.shell {
+  min-width: 360px;
+  padding: 16px;
+}
+
+.header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.header h1,
+.panel h2,
+.panel h3,
+.issues h4 {
+  margin: 0;
+}
+
+.header p,
+.scoreRow p,
+.summary,
+.issues p {
+  margin: 6px 0 0;
+  color: #5d6b7a;
+}
+
+.panel,
+.empty {
+  background: #ffffff;
+  border: 1px solid #d8e0ea;
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.scoreRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.scoreRow > strong {
+  font-size: 32px;
+  color: #1769aa;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.metrics div {
+  border: 1px solid #e3e9f1;
+  border-radius: 6px;
+  padding: 10px;
+  background: #f9fbfd;
+}
+
+.metrics span {
+  display: block;
+  color: #5d6b7a;
+  font-size: 12px;
+}
+
+.issues {
+  padding-left: 22px;
+}
+
+.issues li {
+  margin-bottom: 14px;
+}
+
+.severity {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 2px 6px;
+  margin-bottom: 6px;
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.severity.high {
+  background: #c2410c;
+}
+
+.severity.medium {
+  background: #a16207;
+}
+
+.severity.low {
+  background: #3f7f5f;
+}
+
+.answer {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #eef6ff;
+}
