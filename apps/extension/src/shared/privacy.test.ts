@@ -10,6 +10,10 @@ describe("privacy helpers", () => {
     expect(sanitizeUrl("http://localhost:5173/dashboard?user=1")).toBe("http://localhost:5173/dashboard");
   });
 
+  it("throws for invalid urls", () => {
+    expect(() => sanitizeUrl("not-a-url")).toThrow();
+  });
+
   it("states that screenshot and performance data will be uploaded", () => {
     const text = buildUploadDisclosure("https://example.com/products");
     expect(text).toContain("当前视口截图");
