@@ -1,7 +1,7 @@
 import cors from "@fastify/cors";
 import Fastify from "fastify";
 import { nanoid } from "nanoid";
-import { analyzeRequestSchema, chatResponseSchema, reportSchema } from "@performance-agent/shared";
+import { analyzeRequestSchema, chatRequestSchema, chatResponseSchema, reportSchema } from "@performance-agent/shared";
 import type { AnalyzeRequest, Report } from "@performance-agent/shared";
 import { analyzePerformance } from "./analysis/rules";
 import { createMimoLlmClient, type LlmClient } from "./llm/client";
@@ -38,10 +38,11 @@ export function buildServer(options: { llmClient?: LlmClient } = {}) {
     const body = request.body as { question?: string } | undefined;
     const stored = store.get(params.id);
     if (!stored) return reply.code(404).send({ message: "Report not found" });
-    if (typeof body?.question !== "string" || body.question.trim().length === 0) {
-      return reply.code(400).send({ message: "Question is required" });
+    const parsed = chatRequestSchema.safeParse({ reportId: params.id, question: body?.question });
+    if (!parsed.success) {
+      return reply.code(400).send({ message: "Invalid chat request", issues: parsed.error.issues });
     }
-    return chatResponseSchema.parse(await answerQuestion(stored.report, body.question, llmClient));
+    return chatResponseSchema.parse(await answerQuestion(stored.report, parsed.data.question, llmClient));
   });
 
   return app;

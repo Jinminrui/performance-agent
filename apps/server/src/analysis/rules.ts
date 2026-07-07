@@ -83,6 +83,35 @@ export function analyzePerformance(input: AnalyzeRequest): DraftReport {
     });
   }
 
+  const cssBytes = sumByType(input, ["css"]);
+  if (cssBytes > input.budget.cssTransferBytes) {
+    issues.push({
+      id: "css_budget_exceeded",
+      title: "CSS 传输体积超过预算",
+      severity: cssBytes > input.budget.cssTransferBytes * 1.5 ? "high" : "medium",
+      impact: "过大的 CSS 会增加样式下载和解析成本，也会拖慢首屏渲染。",
+      evidence: [`CSS 传输体积 ${formatBytes(cssBytes)}，高于预算 ${formatBytes(input.budget.cssTransferBytes)}。`],
+      recommendation: "压缩和拆分样式表，移除未使用的 CSS，并延后非关键样式的加载。",
+      estimatedGain: "减少首屏 CSS 通常能更早完成首屏样式计算与绘制。",
+      ownerHint: "resource"
+    });
+  }
+
+  if (metrics.totalTransferBytes > input.budget.totalTransferBytes) {
+    issues.push({
+      id: "total_budget_exceeded",
+      title: "总传输体积超过预算",
+      severity: metrics.totalTransferBytes > input.budget.totalTransferBytes * 1.5 ? "high" : "medium",
+      impact: "整体资源体积过大，会拉长网络传输并挤占关键资源的加载机会。",
+      evidence: [
+        `总传输体积 ${formatBytes(metrics.totalTransferBytes)}，高于预算 ${formatBytes(input.budget.totalTransferBytes)}。`
+      ],
+      recommendation: "压缩总体资源体积，延后非关键资源，并检查是否存在重复或冗余下载。",
+      estimatedGain: "整体资源更轻后，关键内容通常能更早进入可见状态。",
+      ownerHint: "resource"
+    });
+  }
+
   if (metrics.requestCount > input.budget.requestCount) {
     issues.push({
       id: "request_count_high",

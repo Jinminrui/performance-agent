@@ -15,7 +15,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const reportId = typeof message.reportId === "string" ? message.reportId.trim() : "";
     const question = typeof message.question === "string" ? message.question.trim() : "";
 
-    if (reportId === "" || question === "") {
+    if (reportId === "" || question === "" || question.length > 1000) {
       sendResponse({ ok: false, message: "Report id and question are required" });
       return true;
     }

@@ -60,8 +60,8 @@ function buildLcpEvidence(entry: PerformanceEntry & { element?: Element; url?: s
   const rect = element?.getBoundingClientRect();
   return {
     elementType: element?.tagName.toLowerCase() ?? "unknown",
-    textSnippet: element?.textContent?.trim().slice(0, 120) ?? "",
-    url: entry.url ?? "",
+    textSnippet: "",
+    url: entry.url ? sanitizeUrl(entry.url) : "",
     renderTimeMs: entry.startTime,
     size: { width: rect?.width ?? 0, height: rect?.height ?? 0 },
     viewportRect: {

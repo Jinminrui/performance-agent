@@ -51,4 +51,38 @@ describe("collectPerformanceSnapshot", () => {
     expect(snapshot.screenshot.base64).not.toContain("?");
     expect(snapshot.screenshot.base64).not.toContain("#");
   });
+
+  it("sanitizes lcp evidence urls and removes text snippets", () => {
+    const lcpElement = {
+      tagName: "IMG",
+      textContent: "Sensitive checkout text",
+      getBoundingClientRect: () => ({ x: 10, y: 20, width: 300, height: 200 })
+    } as unknown as Element;
+    const lcpEntry = {
+      startTime: 1234,
+      url: "https://example.com/hero.jpg?token=secret#hash",
+      element: lcpElement
+    } as PerformanceEntry & { element?: Element; url?: string };
+    const navigationEntry = {
+      responseStart: 120,
+      requestStart: 20,
+      domContentLoadedEventEnd: 340,
+      loadEventEnd: 560
+    } as PerformanceNavigationTiming;
+
+    const getEntriesByType = vi.spyOn(performance, "getEntriesByType");
+    getEntriesByType.mockImplementation((type: string) => {
+      if (type === "navigation") return [navigationEntry] as PerformanceEntryList;
+      if (type === "resource") return [] as PerformanceEntryList;
+      if (type === "paint") return [] as PerformanceEntryList;
+      if (type === "largest-contentful-paint") return [lcpEntry] as PerformanceEntryList;
+      return [] as PerformanceEntryList;
+    });
+
+    const snapshot = collectPerformanceSnapshot({ screenshotBase64: "abc" });
+
+    expect(snapshot.lcp?.url).toBe("https://example.com/hero.jpg");
+    expect(snapshot.lcp?.textSnippet).toBe("");
+    expect(snapshot.lcp?.textSnippet).not.toContain("Sensitive checkout text");
+  });
 });

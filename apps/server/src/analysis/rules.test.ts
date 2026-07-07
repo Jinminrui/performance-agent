@@ -88,6 +88,36 @@ describe("analyzePerformance", () => {
     expect(issueIds).toContain("request_count_high");
   });
 
+  it("reports css and total transfer budget issues", () => {
+    const result = analyzePerformance({
+      ...baseRequest,
+      metrics: { ...baseRequest.metrics, totalTransferBytes: 2_500_000 },
+      resources: [
+        ...baseRequest.resources,
+        {
+          url: "https://example.com/app.css",
+          sanitizedUrl: "https://example.com/app.css",
+          type: "css",
+          initiatorType: "css",
+          startTimeMs: 100,
+          durationMs: 120,
+          transferSizeBytes: 260_000,
+          encodedBodySizeBytes: 260_000,
+          decodedBodySizeBytes: 260_000
+        }
+      ],
+      budget: {
+        ...defaultBudget,
+        cssTransferBytes: 200_000,
+        totalTransferBytes: 2_000_000
+      }
+    });
+    const issueIds = result.allIssues.map((issue) => issue.id);
+
+    expect(issueIds).toContain("css_budget_exceeded");
+    expect(issueIds).toContain("total_budget_exceeded");
+  });
+
   it("keeps only three top issues and sorts higher severity first", () => {
     const result = analyzePerformance(baseRequest);
 
