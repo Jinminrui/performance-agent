@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { defaultBudget } from "@performance-agent/shared";
+import { buildServer } from "./server";
+
+const payload = {
+  page: {
+    url: "https://example.com/products?token=hidden",
+    sanitizedUrl: "https://example.com/products",
+    origin: "https://example.com",
+    title: "Products",
+    viewport: { width: 1440, height: 900 },
+    userAgent: "Chrome",
+    capturedAt: "2026-07-07T06:00:00.000Z"
+  },
+  metrics: {
+    ttfbMs: 900,
+    fcpMs: 1300,
+    lcpMs: 3900,
+    domContentLoadedMs: 2100,
+    loadEventMs: 4200,
+    totalTransferBytes: 2_100_000,
+    requestCount: 84
+  },
+  lcp: {
+    elementType: "img",
+    textSnippet: "",
+    url: "https://example.com/hero.jpg",
+    renderTimeMs: 3900,
+    size: { width: 920, height: 520 },
+    viewportRect: { x: 120, y: 80, width: 920, height: 520 }
+  },
+  resources: [],
+  budget: defaultBudget,
+  screenshot: { mimeType: "image/png", base64: "iVBORw0KGgo=" }
+};
+
+describe("server", () => {
+  it("creates a report and answers report-scoped questions", async () => {
+    const server = buildServer();
+    const create = await server.inject({ method: "POST", url: "/api/reports", payload });
+
+    expect(create.statusCode).toBe(201);
+    const report = create.json();
+    expect(report.topIssues[0].id).toBe("lcp_slow");
+    expect(report.executiveSummary).toContain("Products");
+
+    const chat = await server.inject({
+      method: "POST",
+      url: `/api/reports/${report.id}/chat`,
+      payload: { question: "为什么首屏慢？" }
+    });
+
+    expect(chat.statusCode).toBe(200);
+    expect(chat.json().answer).toContain("LCP");
+    expect(chat.json().citedEvidence.length).toBeGreaterThan(0);
+
+    await server.close();
+  });
+
+  it("rejects invalid payloads", async () => {
+    const server = buildServer();
+    const response = await server.inject({ method: "POST", url: "/api/reports", payload: { bad: true } });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().message).toBe("Invalid analyze request");
+
+    await server.close();
+  });
+});
