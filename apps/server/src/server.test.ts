@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultBudget } from "@performance-agent/shared";
 import { buildServer } from "./server";
+import type { LlmClient } from "./llm/client";
 
 const payload = {
   page: {
@@ -76,6 +77,51 @@ describe("server", () => {
 
     expect(response.statusCode).toBe(400);
     expect(response.json().message).toBe("Question is required");
+
+    await server.close();
+  });
+
+  it("rejects malformed chat body", async () => {
+    const server = buildServer();
+    const create = await server.inject({ method: "POST", url: "/api/reports", payload });
+    const report = create.json();
+
+    const response = await server.inject({
+      method: "POST",
+      url: `/api/reports/${report.id}/chat`,
+      payload: { question: 123 }
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().message).toBe("Question is required");
+
+    await server.close();
+  });
+
+  it("falls back when LLM calls fail", async () => {
+    const llmClient: LlmClient = {
+      async generateExecutiveSummary() {
+        throw new Error("LLM unavailable");
+      },
+      async answerQuestion() {
+        throw new Error("LLM unavailable");
+      }
+    };
+    const server = buildServer({ llmClient });
+    const create = await server.inject({ method: "POST", url: "/api/reports", payload });
+
+    expect(create.statusCode).toBe(201);
+    const report = create.json();
+    expect(report.executiveSummary).toContain("智能解读暂不可用");
+
+    const chat = await server.inject({
+      method: "POST",
+      url: `/api/reports/${report.id}/chat`,
+      payload: { question: "为什么首屏慢？" }
+    });
+
+    expect(chat.statusCode).toBe(200);
+    expect(chat.json().answer).toContain("智能追问暂不可用");
 
     await server.close();
   });
