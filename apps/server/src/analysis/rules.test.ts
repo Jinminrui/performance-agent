@@ -76,5 +76,23 @@ describe("analyzePerformance", () => {
 
     expect(result.confidence).toBe("low");
     expect(result.topIssues[0]?.id).toBe("metrics_incomplete");
+    expect(result.topIssues[0]?.evidence).toEqual(["FCP 缺失。", "LCP 缺失。"]);
+  });
+
+  it("reports JS, image, and request count budget issues", () => {
+    const result = analyzePerformance(baseRequest);
+    const issueIds = result.allIssues.map((issue) => issue.id);
+
+    expect(issueIds).toContain("js_budget_exceeded");
+    expect(issueIds).toContain("image_budget_exceeded");
+    expect(issueIds).toContain("request_count_high");
+  });
+
+  it("keeps only three top issues and sorts higher severity first", () => {
+    const result = analyzePerformance(baseRequest);
+
+    expect(result.topIssues).toHaveLength(3);
+    expect(result.topIssues.map((issue) => issue.severity)).toEqual(["high", "medium", "medium"]);
+    expect(result.topIssues[0]?.id).toBe("lcp_slow");
   });
 });

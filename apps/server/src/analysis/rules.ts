@@ -7,12 +7,17 @@ export function analyzePerformance(input: AnalyzeRequest): DraftReport {
   const metrics = input.metrics;
 
   if (metrics.lcpMs === null || metrics.fcpMs === null) {
+    const missingPaintMetrics = [
+      ...(metrics.fcpMs === null ? ["FCP 缺失。"] : []),
+      ...(metrics.lcpMs === null ? ["LCP 缺失。"] : [])
+    ];
+
     issues.push({
       id: "metrics_incomplete",
       title: "关键加载指标不完整",
       severity: "medium",
       impact: "当前报告无法完整判断首屏加载体验，结论置信度较低。",
-      evidence: ["FCP 或 LCP 缺失，通常是因为未从加载开始采集或页面生命周期受限。"],
+      evidence: missingPaintMetrics,
       recommendation: "重新点击一键分析，并允许插件刷新当前页面后再采集。",
       estimatedGain: "重新采集不会直接优化性能，但能提高诊断可信度。",
       ownerHint: "unknown"
