@@ -23,6 +23,32 @@ export type LlmClient = {
   answerQuestion(input: ChatInput): Promise<string>;
 };
 
+type ChatCompletionRequest = {
+  model: string;
+  messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[];
+  temperature: number;
+};
+
+type ChatCompletionResult = {
+  choices: Array<{
+    message: {
+      content?: string | null;
+    };
+  }>;
+};
+
+export type MimoOpenAIClient = {
+  chat: {
+    completions: {
+      create(request: ChatCompletionRequest): Promise<ChatCompletionResult>;
+    };
+  };
+};
+
+export type MimoLlmClientOptions = {
+  openAI?: MimoOpenAIClient;
+};
+
 export function readMimoConfig(env: NodeJS.ProcessEnv): MimoConfig | null {
   const baseURL = env.MIMO_BASE_URL;
   const apiKey = env.MIMO_API_KEY;
@@ -33,14 +59,16 @@ export function readMimoConfig(env: NodeJS.ProcessEnv): MimoConfig | null {
   return { baseURL, apiKey, model };
 }
 
-export function createMimoLlmClient(env: NodeJS.ProcessEnv = process.env): LlmClient {
+export function createMimoLlmClient(env: NodeJS.ProcessEnv = process.env, options?: MimoLlmClientOptions): LlmClient {
   const config = readMimoConfig(env);
   if (!config) return createDisabledLlmClient();
 
-  const client = new OpenAI({
-    apiKey: config.apiKey,
-    baseURL: config.baseURL
-  });
+  const client =
+    options?.openAI ??
+    new OpenAI({
+      apiKey: config.apiKey,
+      baseURL: config.baseURL
+    });
 
   return {
     async generateExecutiveSummary(input) {
@@ -95,10 +123,10 @@ function createDisabledLlmClient(): LlmClient {
 }
 
 async function createChatText(
-  client: OpenAI,
+  client: MimoOpenAIClient,
   model: string,
   messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[]
-) {
+): Promise<string> {
   const completion = await client.chat.completions.create({
     model,
     messages,
