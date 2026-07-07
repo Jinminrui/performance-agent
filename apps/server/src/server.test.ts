@@ -66,4 +66,17 @@ describe("server", () => {
 
     await server.close();
   });
+
+  it("rejects missing chat body", async () => {
+    const server = buildServer();
+    const create = await server.inject({ method: "POST", url: "/api/reports", payload });
+    const report = create.json();
+
+    const response = await server.inject({ method: "POST", url: `/api/reports/${report.id}/chat` });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().message).toBe("Question is required");
+
+    await server.close();
+  });
 });

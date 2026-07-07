@@ -35,10 +35,10 @@ export function buildServer(options: { llmClient?: LlmClient } = {}) {
 
   app.post("/api/reports/:id/chat", async (request, reply) => {
     const params = request.params as { id: string };
-    const body = request.body as { question?: string };
+    const body = request.body as { question?: string } | undefined;
     const stored = store.get(params.id);
     if (!stored) return reply.code(404).send({ message: "Report not found" });
-    if (!body.question || body.question.trim().length === 0) {
+    if (!body?.question || body.question.trim().length === 0) {
       return reply.code(400).send({ message: "Question is required" });
     }
     return chatResponseSchema.parse(await answerQuestion(stored.report, body.question, llmClient));
