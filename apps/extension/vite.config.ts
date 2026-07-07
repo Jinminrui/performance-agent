@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { dirname, resolve } from "node:path";
-import { mkdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, rmdirSync } from "node:fs";
 import type { InlineConfig } from "vitest";
 
 type ViteConfigWithTest = Parameters<typeof defineConfig>[0] & {
@@ -14,13 +14,20 @@ function moveSidepanelHtml(): Plugin {
     writeBundle() {
       const from = resolve(process.cwd(), "dist/src/sidepanel/index.html");
       const to = resolve(process.cwd(), "dist/sidepanel.html");
+      const sidepanelDir = resolve(process.cwd(), "dist/src/sidepanel");
+      const srcDir = resolve(process.cwd(), "dist/src");
 
       mkdirSync(dirname(to), { recursive: true });
       renameSync(from, to);
-      rmSync(resolve(process.cwd(), "dist/src"), {
+
+      rmSync(sidepanelDir, {
         recursive: true,
         force: true
       });
+
+      if (existsSync(srcDir) && readdirSync(srcDir).length === 0) {
+        rmdirSync(srcDir);
+      }
     }
   };
 }

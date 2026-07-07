@@ -30,7 +30,9 @@ textarea {
 }
 
 .shell {
-  min-width: 360px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 16px;
 }
 
@@ -40,6 +42,14 @@ textarea {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 16px;
+}
+
+.header > div,
+.scoreRow > div,
+.metrics div,
+.issues li,
+.answer {
+  min-width: 0;
 }
 
 .header h1,
@@ -55,6 +65,17 @@ textarea {
 .issues p {
   margin: 6px 0 0;
   color: #5d6b7a;
+}
+
+.header p,
+.scoreRow p,
+.summary,
+.issues p,
+.issues h4,
+.scoreRow h2,
+.answer p,
+.answer li {
+  overflow-wrap: anywhere;
 }
 
 .panel,
@@ -74,6 +95,7 @@ textarea {
 }
 
 .scoreRow > strong {
+  flex-shrink: 0;
   font-size: 32px;
   color: #1769aa;
 }

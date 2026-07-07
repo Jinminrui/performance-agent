@@ -12,34 +12,38 @@ export function App() {
   const [answer, setAnswer] = useState<ChatResponse | null>(null);
 
   async function analyze() {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const tabUrl = tab?.url;
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const tabUrl = tab?.url;
 
-    if (!tabUrl || (!tabUrl.startsWith("http://") && !tabUrl.startsWith("https://"))) {
-      setStatus("此页面不支持分析");
-      return;
+      if (!tabUrl || (!tabUrl.startsWith("http://") && !tabUrl.startsWith("https://"))) {
+        setStatus("此页面不支持分析");
+        return;
+      }
+
+      const confirmed = window.confirm(buildUploadDisclosure(sanitizeUrl(tabUrl)));
+      if (!confirmed) {
+        setStatus("已取消上传");
+        return;
+      }
+
+      setStatus("正在采集并上传当前页面");
+      setAnswer(null);
+
+      const response = (await chrome.runtime.sendMessage({
+        type: "ANALYZE_CURRENT_TAB"
+      })) as RuntimeResponse;
+
+      if (response.ok) {
+        setReport(response.report);
+        setStatus("分析完成");
+        return;
+      }
+
+      setStatus(response.message);
+    } catch (error) {
+      setStatus(getErrorMessage(error, "分析失败"));
     }
-
-    const confirmed = window.confirm(buildUploadDisclosure(sanitizeUrl(tabUrl)));
-    if (!confirmed) {
-      setStatus("已取消上传");
-      return;
-    }
-
-    setStatus("正在采集并上传当前页面");
-    setAnswer(null);
-
-    const response = (await chrome.runtime.sendMessage({
-      type: "ANALYZE_CURRENT_TAB"
-    })) as RuntimeResponse;
-
-    if (response.ok) {
-      setReport(response.report);
-      setStatus("分析完成");
-      return;
-    }
-
-    setStatus(response.message);
   }
 
   async function ask() {
@@ -47,21 +51,25 @@ export function App() {
       return;
     }
 
-    setStatus("正在基于报告回答");
+    try {
+      setStatus("正在基于报告回答");
 
-    const response = (await chrome.runtime.sendMessage({
-      type: "ASK_REPORT_QUESTION",
-      reportId: report.id,
-      question
-    })) as ChatRuntimeResponse;
+      const response = (await chrome.runtime.sendMessage({
+        type: "ASK_REPORT_QUESTION",
+        reportId: report.id,
+        question: question.trim()
+      })) as ChatRuntimeResponse;
 
-    if (response.ok) {
-      setAnswer(response.answer);
-      setStatus("回答完成");
-      return;
+      if (response.ok) {
+        setAnswer(response.answer);
+        setStatus("回答完成");
+        return;
+      }
+
+      setStatus(response.message);
+    } catch (error) {
+      setStatus(getErrorMessage(error, "追问失败"));
     }
-
-    setStatus(response.message);
   }
 
   return (
@@ -154,4 +162,12 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 function formatMs(value: number | null) {
   return value === null ? "缺失" : `${Math.round(value)}ms`;
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  return fallback;
 }
