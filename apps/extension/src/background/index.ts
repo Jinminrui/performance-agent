@@ -12,6 +12,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 
   if (message?.type === "ASK_REPORT_QUESTION") {
+    if (typeof message.reportId !== "string" || message.reportId.trim() === "" || typeof message.question !== "string" || message.question.trim() === "") {
+      sendResponse({ ok: false, message: "Report id and question are required" });
+      return true;
+    }
+
     void askReportQuestion(message.reportId, message.question)
       .then((answer) => sendResponse({ ok: true, answer }))
       .catch((error) => sendResponse({ ok: false, message: error instanceof Error ? error.message : "Unknown chat error" }));

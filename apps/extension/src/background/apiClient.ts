@@ -12,7 +12,7 @@ export async function createReport(payload: AnalyzeRequest): Promise<Report> {
     throw new Error(`Create report failed with ${response.status}`);
   }
 
-  return reportSchema.parse(await response.json());
+  return parseJsonResponse(response, reportSchema.parse, "Invalid create report response");
 }
 
 export async function askReportQuestion(reportId: string, question: string): Promise<ChatResponse> {
@@ -26,5 +26,13 @@ export async function askReportQuestion(reportId: string, question: string): Pro
     throw new Error(`Chat failed with ${response.status}`);
   }
 
-  return chatResponseSchema.parse(await response.json());
+  return parseJsonResponse(response, chatResponseSchema.parse, "Invalid chat response");
+}
+
+async function parseJsonResponse<T>(response: Response, parser: (value: unknown) => T, errorMessage: string): Promise<T> {
+  try {
+    return parser(await response.json());
+  } catch {
+    throw new Error(errorMessage);
+  }
 }
