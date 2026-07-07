@@ -1,0 +1,32 @@
+import { askReportQuestion } from "./apiClient";
+import { analyzeCurrentTab, getActiveHttpTab } from "./orchestrator";
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "ANALYZE_CURRENT_TAB") {
+    void handleAnalyze(sendResponse);
+    return true;
+  }
+
+  if (message?.type === "ASK_REPORT_QUESTION") {
+    void askReportQuestion(message.reportId, message.question)
+      .then((answer) => sendResponse({ ok: true, answer }))
+      .catch((error) => sendResponse({ ok: false, message: error instanceof Error ? error.message : "Unknown chat error" }));
+    return true;
+  }
+
+  return false;
+});
+
+async function handleAnalyze(sendResponse: (response: unknown) => void) {
+  try {
+    const tab = await getActiveHttpTab();
+    const report = await analyzeCurrentTab(tab.tabId, tab.windowId);
+    sendResponse({ ok: true, report });
+  } catch (error) {
+    sendResponse({ ok: false, message: error instanceof Error ? error.message : "Unknown analysis error" });
+  }
+}
