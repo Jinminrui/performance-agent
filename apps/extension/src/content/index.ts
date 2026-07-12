@@ -1,4 +1,6 @@
-import { collectPerformanceSnapshot } from "./collector";
+import { collectPerformanceSnapshot, startLcpObserver } from "./collector";
+
+startLcpObserver();
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "COLLECT_PERFORMANCE") return false;

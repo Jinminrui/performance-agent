@@ -764,15 +764,15 @@ import { describe, expect, it } from "vitest";
 import { createMimoLlmClient, readMimoConfig } from "./client";
 
 describe("mimo llm client", () => {
-  it("reads OpenAI-compatible MiMo configuration from env", () => {
+  it("reads LLM configuration from env", () => {
     const config = readMimoConfig({
-      MIMO_BASE_URL: "https://api.mimo.example/v1",
-      MIMO_API_KEY: "test-key",
-      MIMO_MODEL: "mimo-agent"
+      LLM_BASE_URL: "https://api.llm.example/v1",
+      LLM_API_KEY: "test-key",
+      LLM_MODEL: "mimo-agent"
     });
 
     expect(config).toEqual({
-      baseURL: "https://api.mimo.example/v1",
+      baseURL: "https://api.llm.example/v1",
       apiKey: "test-key",
       model: "mimo-agent"
     });
@@ -829,9 +829,9 @@ export type LlmClient = {
 };
 
 export function readMimoConfig(env: NodeJS.ProcessEnv): MimoConfig | null {
-  const baseURL = env.MIMO_BASE_URL;
-  const apiKey = env.MIMO_API_KEY;
-  const model = env.MIMO_MODEL;
+  const baseURL = env.LLM_BASE_URL;
+  const apiKey = env.LLM_API_KEY;
+  const model = env.LLM_MODEL;
 
   if (!baseURL || !apiKey || !model) return null;
 

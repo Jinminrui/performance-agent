@@ -1,9 +1,42 @@
-import { defaultBudget, type AnalyzeRequest } from "@performance-agent/shared";
-import { sanitizeUrl } from "../shared/privacy";
+import type { AnalyzeRequest } from "@performance-agent/shared";
+import { sanitizeUrl } from "./privacy";
 
 type CollectOptions = {
   screenshotBase64: string;
 };
+
+type LcpPerformanceEntry = PerformanceEntry & { element?: Element; url?: string; size?: number };
+
+const contentDefaultBudget = {
+  lcpMs: 2500,
+  fcpMs: 1800,
+  ttfbMs: 800,
+  totalTransferBytes: 2_000_000,
+  jsTransferBytes: 500_000,
+  cssTransferBytes: 200_000,
+  imageTransferBytes: 1_000_000,
+  requestCount: 80
+} satisfies AnalyzeRequest["budget"];
+
+let latestLcpEntry: LcpPerformanceEntry | undefined;
+
+export function startLcpObserver() {
+  if (typeof PerformanceObserver === "undefined") {
+    return;
+  }
+
+  try {
+    const observer = new PerformanceObserver((list) => {
+      const entry = list.getEntries().at(-1) as LcpPerformanceEntry | undefined;
+      if (entry) {
+        latestLcpEntry = entry;
+      }
+    });
+    observer.observe({ type: "largest-contentful-paint", buffered: true });
+  } catch {
+    latestLcpEntry = undefined;
+  }
+}
 
 export function collectPerformanceSnapshot(options: CollectOptions): AnalyzeRequest {
   const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
@@ -45,14 +78,13 @@ export function collectPerformanceSnapshot(options: CollectOptions): AnalyzeRequ
       encodedBodySizeBytes: resource.encodedBodySize,
       decodedBodySizeBytes: resource.decodedBodySize
     })),
-    budget: defaultBudget,
+    budget: contentDefaultBudget,
     screenshot: { mimeType: "image/png", base64: options.screenshotBase64 }
   };
 }
 
 function findLatestLcpEntry() {
-  const entries = performance.getEntriesByType("largest-contentful-paint");
-  return entries.at(-1) as (PerformanceEntry & { element?: Element; url?: string; size?: number }) | undefined;
+  return latestLcpEntry;
 }
 
 function buildLcpEvidence(entry: PerformanceEntry & { element?: Element; url?: string }) {

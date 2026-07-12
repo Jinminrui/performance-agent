@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { collectPerformanceSnapshot } from "./collector";
+import { collectPerformanceSnapshot, startLcpObserver } from "./collector";
 
 describe("collectPerformanceSnapshot", () => {
   beforeEach(() => {
@@ -52,7 +52,7 @@ describe("collectPerformanceSnapshot", () => {
     expect(snapshot.screenshot.base64).not.toContain("#");
   });
 
-  it("sanitizes lcp evidence urls and removes text snippets", () => {
+  it("sanitizes lcp evidence urls and removes text snippets from observed lcp entries", () => {
     const lcpElement = {
       tagName: "IMG",
       textContent: "Sensitive checkout text",
@@ -75,12 +75,28 @@ describe("collectPerformanceSnapshot", () => {
       if (type === "navigation") return [navigationEntry] as PerformanceEntryList;
       if (type === "resource") return [] as PerformanceEntryList;
       if (type === "paint") return [] as PerformanceEntryList;
-      if (type === "largest-contentful-paint") return [lcpEntry] as PerformanceEntryList;
       return [] as PerformanceEntryList;
     });
+    const observe = vi.fn();
+    const PerformanceObserverMock = vi.fn().mockImplementation((callback: PerformanceObserverCallback) => {
+      callback(
+        {
+          getEntries: () => [lcpEntry]
+        } as PerformanceObserverEntryList,
+        {} as PerformanceObserver
+      );
+      return { observe };
+    });
+    Object.defineProperty(globalThis, "PerformanceObserver", {
+      value: PerformanceObserverMock,
+      configurable: true
+    });
 
+    startLcpObserver();
     const snapshot = collectPerformanceSnapshot({ screenshotBase64: "abc" });
 
+    expect(observe).toHaveBeenCalledWith({ type: "largest-contentful-paint", buffered: true });
+    expect(getEntriesByType).not.toHaveBeenCalledWith("largest-contentful-paint");
     expect(snapshot.lcp?.url).toBe("https://example.com/hero.jpg");
     expect(snapshot.lcp?.textSnippet).toBe("");
     expect(snapshot.lcp?.textSnippet).not.toContain("Sensitive checkout text");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultBudget } from "@performance-agent/shared";
-import { buildServer } from "./server";
+import { buildServer, createServerLoggerOptions } from "./server";
 import type { LlmClient } from "./llm/client";
 
 const payload = {
@@ -36,6 +36,42 @@ const payload = {
 };
 
 describe("server", () => {
+  it("uses pino-pretty for default runtime logging", () => {
+    expect(createServerLoggerOptions({ NODE_ENV: "development" })).toMatchObject({
+      transport: {
+        target: "pino-pretty"
+      }
+    });
+  });
+
+  it("logs key report creation fields without sensitive payload data", async () => {
+    const logs: string[] = [];
+    const stream = {
+      write(chunk: string) {
+        logs.push(chunk);
+      }
+    };
+    const server = buildServer({
+      logger: {
+        level: "info",
+        stream
+      }
+    });
+
+    const create = await server.inject({ method: "POST", url: "/api/reports", payload });
+
+    expect(create.statusCode).toBe(201);
+    const output = logs.join("");
+    expect(output).toContain("report created");
+    expect(output).toContain("Products");
+    expect(output).toContain("score");
+    expect(output).not.toContain("iVBORw0KGgo=");
+    expect(output).not.toContain("token=hidden");
+    expect(output).not.toContain("LLM_API_KEY");
+
+    await server.close();
+  });
+
   it("creates a report and answers report-scoped questions", async () => {
     const server = buildServer();
     const create = await server.inject({ method: "POST", url: "/api/reports", payload });

@@ -146,7 +146,7 @@ Content Script 只采集必要数据，不读取完整 DOM。
 
 先用规则引擎生成确定性结论，再把结构化结论交给 LLM 生成解释和建议。
 
-LLM 适配层负责读取 `MIMO_BASE_URL`、`MIMO_API_KEY`、`MIMO_MODEL` 等环境变量，调用 OpenAI SDK，并把失败转换成可降级错误。
+LLM 适配层负责读取 `.env` 文件中的 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` 环境变量，调用 OpenAI SDK，并把失败转换成可降级错误。
 
 规则引擎覆盖：
 

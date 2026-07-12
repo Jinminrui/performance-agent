@@ -15,10 +15,7 @@ export async function analyzeCurrentTab(tabId: number, windowId: number): Promis
   const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: "png" });
   const screenshotBase64 = dataUrl.replace(/^data:image\/png;base64,/, "");
 
-  const response = await chrome.tabs.sendMessage<CollectPerformanceMessage, ContentResponse>(tabId, {
-    type: "COLLECT_PERFORMANCE",
-    screenshotBase64
-  });
+  const response = await collectFromTab(tabId, screenshotBase64);
 
   if (!response.ok) {
     throw new Error(response.message);
@@ -26,6 +23,34 @@ export async function analyzeCurrentTab(tabId: number, windowId: number): Promis
 
   const budget = await getBudget();
   return createReport({ ...response.snapshot, budget });
+}
+
+async function collectFromTab(tabId: number, screenshotBase64: string): Promise<ContentResponse> {
+  try {
+    return await sendCollectMessage(tabId, screenshotBase64);
+  } catch (error) {
+    if (!isMissingContentScriptError(error)) {
+      throw error;
+    }
+
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ["content.js"]
+    });
+
+    return sendCollectMessage(tabId, screenshotBase64);
+  }
+}
+
+function sendCollectMessage(tabId: number, screenshotBase64: string) {
+  return chrome.tabs.sendMessage<CollectPerformanceMessage, ContentResponse>(tabId, {
+    type: "COLLECT_PERFORMANCE",
+    screenshotBase64
+  });
+}
+
+function isMissingContentScriptError(error: unknown) {
+  return error instanceof Error && error.message.includes("Receiving end does not exist");
 }
 
 export async function getActiveHttpTab() {

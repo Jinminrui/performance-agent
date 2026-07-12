@@ -2,23 +2,23 @@ import { describe, expect, it } from "vitest";
 import { createMimoLlmClient, readMimoConfig } from "./client";
 
 const completeEnv = {
-  MIMO_BASE_URL: "http://127.0.0.1:9/v1",
-  MIMO_API_KEY: "test-key",
-  MIMO_MODEL: "mimo-agent"
+  LLM_BASE_URL: "http://127.0.0.1:9/v1",
+  LLM_API_KEY: "test-key",
+  LLM_MODEL: "mimo-agent"
 };
 
 describe("mimo llm client", () => {
-  it("reads OpenAI-compatible MiMo configuration from env", () => {
+  it("reads LLM configuration from env", () => {
     const config = readMimoConfig({
-      MIMO_BASE_URL: "https://api.mimo.example/v1",
-      MIMO_API_KEY: "test-key",
-      MIMO_MODEL: "mimo-agent"
+      LLM_BASE_URL: "https://api.llm.example/v1",
+      LLM_API_KEY: "test-key",
+      LLM_MODEL: "mimo-v2.5-pro"
     });
 
     expect(config).toEqual({
-      baseURL: "https://api.mimo.example/v1",
+      baseURL: "https://api.llm.example/v1",
       apiKey: "test-key",
-      model: "mimo-agent"
+      model: "mimo-v2.5-pro"
     });
   });
 

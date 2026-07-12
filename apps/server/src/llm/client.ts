@@ -50,9 +50,9 @@ export type MimoLlmClientOptions = {
 };
 
 export function readMimoConfig(env: NodeJS.ProcessEnv): MimoConfig | null {
-  const baseURL = env.MIMO_BASE_URL;
-  const apiKey = env.MIMO_API_KEY;
-  const model = env.MIMO_MODEL;
+  const baseURL = env.LLM_BASE_URL;
+  const apiKey = env.LLM_API_KEY;
+  const model = env.LLM_MODEL;
 
   if (!baseURL || !apiKey || !model) return null;
 

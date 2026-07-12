@@ -1,15 +1,49 @@
 import cors from "@fastify/cors";
-import Fastify from "fastify";
+import Fastify, { type FastifyServerOptions } from "fastify";
 import { nanoid } from "nanoid";
 import { analyzeRequestSchema, chatRequestSchema, chatResponseSchema, reportSchema } from "@performance-agent/shared";
 import type { AnalyzeRequest, Report } from "@performance-agent/shared";
 import { analyzePerformance } from "./analysis/rules";
-import { createMimoLlmClient, type LlmClient } from "./llm/client";
+import { loadEnvFiles } from "./env";
+import { createMimoLlmClient, readMimoConfig, type LlmClient } from "./llm/client";
 import { ReportStore } from "./reports/store";
 import { answerQuestion, buildExecutiveSummary } from "./reports/summary";
 
-export function buildServer(options: { llmClient?: LlmClient } = {}) {
-  const app = Fastify({ logger: false });
+type ServerLoggerOptions = NonNullable<FastifyServerOptions["logger"]>;
+
+if (process.env.NODE_ENV !== "test") {
+  loadEnvFiles();
+}
+
+type BuildServerOptions = {
+  llmClient?: LlmClient;
+  logger?: ServerLoggerOptions;
+};
+
+export function createServerLoggerOptions(env: NodeJS.ProcessEnv = process.env): ServerLoggerOptions {
+  if (env.NODE_ENV === "test") {
+    return false;
+  }
+
+  return {
+    level: env.LOG_LEVEL ?? "info",
+    transport: {
+      target: "pino-pretty",
+      options: {
+        colorize: true,
+        translateTime: "SYS:standard",
+        ignore: "pid,hostname"
+      }
+    },
+    redact: {
+      paths: ["req.headers.authorization", "req.headers.cookie", "LLM_API_KEY", "*.apiKey"],
+      remove: true
+    }
+  };
+}
+
+export function buildServer(options: BuildServerOptions = {}) {
+  const app = Fastify({ logger: options.logger ?? createServerLoggerOptions() });
   const store = new ReportStore();
   const llmClient = options.llmClient ?? createMimoLlmClient();
 
@@ -18,18 +52,31 @@ export function buildServer(options: { llmClient?: LlmClient } = {}) {
   app.post("/api/reports", async (request, reply) => {
     const parsed = analyzeRequestSchema.safeParse(request.body);
     if (!parsed.success) {
+      request.log.warn({ issueCount: parsed.error.issues.length }, "invalid analyze request");
       return reply.code(400).send({ message: "Invalid analyze request", issues: parsed.error.issues });
     }
 
     const report = await createReport(parsed.data, llmClient);
     store.save({ report, input: parsed.data });
+    request.log.info(
+      {
+        reportId: report.id,
+        pageTitle: report.pageTitle,
+        score: report.score,
+        issueCount: report.allIssues.length
+      },
+      "report created"
+    );
     return reply.code(201).send(reportSchema.parse(report));
   });
 
   app.get("/api/reports/:id", async (request, reply) => {
     const params = request.params as { id: string };
     const stored = store.get(params.id);
-    if (!stored) return reply.code(404).send({ message: "Report not found" });
+    if (!stored) {
+      request.log.warn({ reportId: params.id }, "report not found");
+      return reply.code(404).send({ message: "Report not found" });
+    }
     return stored.report;
   });
 
@@ -37,12 +84,21 @@ export function buildServer(options: { llmClient?: LlmClient } = {}) {
     const params = request.params as { id: string };
     const body = request.body as { question?: string } | undefined;
     const stored = store.get(params.id);
-    if (!stored) return reply.code(404).send({ message: "Report not found" });
+    if (!stored) {
+      request.log.warn({ reportId: params.id }, "report not found");
+      return reply.code(404).send({ message: "Report not found" });
+    }
     const parsed = chatRequestSchema.safeParse({ reportId: params.id, question: body?.question });
     if (!parsed.success) {
+      request.log.warn(
+        { reportId: params.id, questionLength: typeof body?.question === "string" ? body.question.length : null },
+        "invalid chat request"
+      );
       return reply.code(400).send({ message: "Invalid chat request", issues: parsed.error.issues });
     }
-    return chatResponseSchema.parse(await answerQuestion(stored.report, parsed.data.question, llmClient));
+    const answer = chatResponseSchema.parse(await answerQuestion(stored.report, parsed.data.question, llmClient));
+    request.log.info({ reportId: params.id, questionLength: parsed.data.question.length }, "chat answered");
+    return answer;
   });
 
   return app;
@@ -69,10 +125,16 @@ async function createReport(input: AnalyzeRequest, llmClient: LlmClient): Promis
 }
 
 if (process.env.NODE_ENV !== "test") {
+  const host = "127.0.0.1";
   const port = Number(process.env.PORT ?? 8787);
   const server = buildServer();
-  server.listen({ port, host: "127.0.0.1" }).catch((error) => {
-    server.log.error(error);
-    process.exit(1);
-  });
+  server
+    .listen({ port, host })
+    .then(() => {
+      server.log.info({ host, port, llmConfigured: readMimoConfig(process.env) !== null }, "server started");
+    })
+    .catch((error) => {
+      server.log.error(error);
+      process.exit(1);
+    });
 }
